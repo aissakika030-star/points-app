@@ -1,0 +1,83 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+model User {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  email         String?  @unique
+  phone         String?  @unique
+  username      String?  @unique
+  status        String   @default("active")
+  wallet        Wallet?
+  transactions  Transaction[]
+  checkins      Checkin[]
+  referralsFrom Referral[] @relation("fromUser")
+  referralsTo   Referral[] @relation("toUser")
+  promotions    Promotion[]
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @unique
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  type      TransactionType
+  amount    Int
+  meta      Json?
+}
+
+enum TransactionType { EARN SPEND BUY REFERRAL }
+
+model OtpCode {
+  id         String   @id @default(cuid())
+  contact    String
+  code       String
+  expiresAt  DateTime
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  @@index([contact])
+}
+
+model Checkin {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields:[userId], references:[id])
+  userId    String
+  createdAt DateTime @default(now())
+}
+
+model QuizQuestion {
+  id        String   @id @default(cuid())
+  text      String
+  choices   String
+  answer    Int
+  active    Boolean  @default(true)
+}
+
+model Referral {
+  id         String   @id @default(cuid())
+  fromUser   User     @relation("fromUser", fields:[fromUserId], references:[id])
+  fromUserId String
+  toUser     User     @relation("toUser", fields:[toUserId], references:[id])
+  toUserId   String   @unique
+  createdAt  DateTime @default(now())
+}
+
+model Promotion {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields:[userId], references:[id])
+  userId    String
+  title     String
+  url       String
+  slots     Int      @default(1)
+  createdAt DateTime @default(now())
+  approved  Boolean  @default(true)
+}
